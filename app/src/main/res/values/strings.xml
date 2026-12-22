@@ -1,0 +1,59 @@
+<resources>
+    <string name="app_name">Track x</string>
+    <string name="auth_tagline">Monitor every good and gadget. Know its real worth every day.</string>
+    <string name="auth_feature_daily">Daily Check-Ins</string>
+    <string name="auth_feature_daily_desc">Verify location, condition, and readiness in seconds.</string>
+    <string name="auth_feature_value">Live Value Tracking</string>
+    <string name="auth_feature_value_desc">Track depreciation curves, cost-per-day, and resale worth.</string>
+    <string name="auth_feature_warranty">Warranty &amp; Alerts</string>
+    <string name="auth_feature_warranty_desc">Stay ahead of expiring coverage and maintenance needs.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_privacy_note">Your inventory stays private and synced securely to your Google account.</string>
+
+    <string name="nav_home">Pulse</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_monitor">Monitor</string>
+    <string name="nav_value">Value</string>
+
+    <string name="action_add_asset">Add Asset</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_share">Share</string>
+    <string name="action_export_csv">Export CSV</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_estimate_value">Estimate Value</string>
+    <string name="action_check_ok">Check OK</string>
+    <string name="action_revalue">Update Value</string>
+    <string name="action_pick_photo">Add Photo</string>
+    <string name="action_change_photo">Change Photo</string>
+    <string name="action_remove_photo">Remove Photo</string>
+
+    <string name="empty_inventory_title">Your vault is ready</string>
+    <string name="empty_inventory_desc">Add your first gadget, appliance, or valuable item to start daily monitoring and real-time valuation.</string>
+    <string name="empty_monitor_title">Nothing due right now</string>
+    <string name="empty_monitor_desc">Add active goods or gadgets to build your daily monitoring checklist and track your inspection streak.</string>
+    <string name="empty_search_title">No matching items</string>
+    <string name="empty_search_desc">Try clearing a filter or searching by name, brand, serial, or location.</string>
+    <string name="empty_valuation_title">Add items to unlock insights</string>
+    <string name="empty_valuation_desc">Track depreciation, portfolio value trends, and warranty countdowns once assets are in your vault.</string>
+
+    <string name="cd_app_logo">Track x logo</string>
+    <string name="cd_profile_settings">Account and preferences</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_asset_photo">Asset photo</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_auth_hero">Editorial photo of curated gadgets on dark slate</string>
+    <string name="cd_vault_banner">Abstract emerald value curve background</string>
+    <string name="cd_empty_vault">Minimalist storage organizer illustration</string>
+
+    <string name="error_generic_load">Unable to load your inventory. Please check your connection and try again.</string>
+    <string name="error_name_required">Please enter an item name.</string>
+    <string name="error_price_invalid">Enter a valid non-negative price.</string>
+    <string name="error_value_invalid">Enter a valid non-negative value.</string>
+    <string name="confirm_delete_title">Delete asset?</string>
+    <string name="confirm_delete_body">This removes the item from your vault. Existing check-in and valuation history entries remain for your records.</string>
+</resources>

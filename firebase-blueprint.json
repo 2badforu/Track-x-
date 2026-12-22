@@ -1,0 +1,149 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user preferences for AssetPulse.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "currencyCode": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "NGN", "CAD", "AUD", "JPY"],
+          "description": "Preferred portfolio currency ISO code."
+        },
+        "dailyGoalPercent": { "type": "integer", "description": "Target percentage of assets monitored daily." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "currencyCode", "dailyGoalPercent", "createdAt", "updatedAt"]
+    },
+    "Asset": {
+      "title": "Asset",
+      "description": "Tracked good, gadget, tool, or valuable item owned by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Asset name." },
+        "brand": { "type": "string", "description": "Optional brand or manufacturer." },
+        "model": { "type": "string", "description": "Optional model identifier." },
+        "serialNumber": { "type": "string", "description": "Optional serial number or SKU." },
+        "category": {
+          "type": "string",
+          "enum": ["GADGET", "HOME_GOOD", "WORK_TOOL", "VEHICLE_GEAR", "COLLECTIBLE", "ACCESSORY", "OTHER"],
+          "description": "Asset category."
+        },
+        "location": { "type": "string", "description": "Optional storage or room location." },
+        "purchasePrice": { "type": "number", "description": "Original purchase price." },
+        "currentValue": { "type": "number", "description": "Current estimated market value." },
+        "annualDepreciationPct": { "type": "number", "description": "Annual depreciation percentage (0-95)." },
+        "purchaseDateMillis": { "type": "integer", "description": "Purchase date epoch milliseconds." },
+        "warrantyExpiryMillis": { "type": "integer", "description": "Optional warranty expiry epoch milliseconds." },
+        "condition": {
+          "type": "string",
+          "enum": ["MINT", "GOOD", "FAIR", "POOR", "DAMAGED"],
+          "description": "Physical condition."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "IN_REPAIR", "LENT_OUT", "MISSING", "SOLD", "ARCHIVED"],
+          "description": "Current lifecycle status."
+        },
+        "checkFrequency": {
+          "type": "string",
+          "enum": ["DAILY", "WEEKLY", "MONTHLY"],
+          "description": "Desired monitoring cadence."
+        },
+        "lastCheckedDateKey": { "type": "string", "description": "Last check-in local date key (YYYY-MM-DD)." },
+        "lastCheckStatus": {
+          "type": "string",
+          "enum": ["OK", "ISSUE", "MISSING"],
+          "description": "Most recent check-in outcome."
+        },
+        "lastCheckedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last check-in." },
+        "notes": { "type": "string", "description": "Optional notes or maintenance log." },
+        "localPhotoUri": { "type": "string", "description": "Optional local Photo Picker content URI." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "purchasePrice",
+        "currentValue",
+        "annualDepreciationPct",
+        "purchaseDateMillis",
+        "condition",
+        "status",
+        "checkFrequency",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CheckInLog": {
+      "title": "CheckInLog",
+      "description": "Immutable daily monitoring check-in record for an asset.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "assetId": { "type": "string", "description": "Parent asset document ID." },
+        "assetName": { "type": "string", "description": "Denormalized asset name at check-in time." },
+        "dateKey": { "type": "string", "description": "Local date string (YYYY-MM-DD)." },
+        "outcome": {
+          "type": "string",
+          "enum": ["OK", "ISSUE", "MISSING"],
+          "description": "Inspection outcome."
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["MINT", "GOOD", "FAIR", "POOR", "DAMAGED"],
+          "description": "Observed condition."
+        },
+        "location": { "type": "string", "description": "Optional confirmed location." },
+        "note": { "type": "string", "description": "Optional inspection note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "assetId", "assetName", "dateKey", "outcome", "condition", "createdAt"]
+    },
+    "ValuationEntry": {
+      "title": "ValuationEntry",
+      "description": "Immutable valuation snapshot for value trend tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "assetId": { "type": "string", "description": "Parent asset document ID." },
+        "assetName": { "type": "string", "description": "Denormalized asset name." },
+        "value": { "type": "number", "description": "Recorded estimated value." },
+        "previousValue": { "type": "number", "description": "Previous estimated value." },
+        "source": {
+          "type": "string",
+          "enum": ["INITIAL", "MANUAL", "DEPRECIATION"],
+          "description": "How this valuation was generated."
+        },
+        "recordedDateKey": { "type": "string", "description": "Local date string (YYYY-MM-DD)." },
+        "note": { "type": "string", "description": "Optional valuation note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "assetId", "assetName", "value", "previousValue", "source", "recordedDateKey", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and currency/monitoring preferences."
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/Asset" },
+      "description": "User-owned goods and gadgets inventory."
+    },
+    "/users/{userId}/check_ins/{checkInId}": {
+      "schema": { "$ref": "#/entities/CheckInLog" },
+      "description": "Daily monitoring audit logs for user assets."
+    },
+    "/users/{userId}/valuations/{valuationId}": {
+      "schema": { "$ref": "#/entities/ValuationEntry" },
+      "description": "Historical valuation snapshots for user assets."
+    }
+  }
+}

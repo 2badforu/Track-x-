@@ -1,0 +1,222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCurrency(code) {
+      return code in ['USD', 'EUR', 'GBP', 'NGN', 'CAD', 'AUD', 'JPY'];
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['GADGET', 'HOME_GOOD', 'WORK_TOOL', 'VEHICLE_GEAR', 'COLLECTIBLE', 'ACCESSORY', 'OTHER'];
+    }
+
+    function isValidCondition(cond) {
+      return cond in ['MINT', 'GOOD', 'FAIR', 'POOR', 'DAMAGED'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['ACTIVE', 'IN_REPAIR', 'LENT_OUT', 'MISSING', 'SOLD', 'ARCHIVED'];
+    }
+
+    function isValidFrequency(freq) {
+      return freq in ['DAILY', 'WEEKLY', 'MONTHLY'];
+    }
+
+    function isValidOutcome(outcome) {
+      return outcome in ['OK', 'ISSUE', 'MISSING'];
+    }
+
+    function isValidValuationSource(source) {
+      return source in ['INITIAL', 'MANUAL', 'DEPRECIATION'];
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.currencyCode is string && isValidCurrency(data.currencyCode) &&
+        data.dailyGoalPercent is int && data.dailyGoalPercent >= 10 && data.dailyGoalPercent <= 100 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAsset(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidOptionalString(data, 'brand', 80) &&
+        isValidOptionalString(data, 'model', 80) &&
+        isValidOptionalString(data, 'serialNumber', 100) &&
+        data.category is string && isValidCategory(data.category) &&
+        isValidOptionalString(data, 'location', 100) &&
+        data.purchasePrice is number && data.purchasePrice >= 0 && data.purchasePrice <= 100000000 &&
+        data.currentValue is number && data.currentValue >= 0 && data.currentValue <= 100000000 &&
+        data.annualDepreciationPct is number && data.annualDepreciationPct >= 0 && data.annualDepreciationPct <= 95 &&
+        data.purchaseDateMillis is int && data.purchaseDateMillis >= 0 && data.purchaseDateMillis <= 4102444800000 &&
+        (!('warrantyExpiryMillis' in data) || (data.warrantyExpiryMillis is int && data.warrantyExpiryMillis >= 0 && data.warrantyExpiryMillis <= 4102444800000)) &&
+        data.condition is string && isValidCondition(data.condition) &&
+        data.status is string && isValidStatus(data.status) &&
+        data.checkFrequency is string && isValidFrequency(data.checkFrequency) &&
+        isValidOptionalString(data, 'lastCheckedDateKey', 16) &&
+        (!('lastCheckStatus' in data) || (data.lastCheckStatus is string && isValidOutcome(data.lastCheckStatus))) &&
+        (!('lastCheckedAt' in data) || (data.lastCheckedAt is timestamp && data.lastCheckedAt <= request.time)) &&
+        isValidOptionalString(data, 'notes', 1000) &&
+        isValidOptionalString(data, 'localPhotoUri', 500) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCheckIn(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.assetId is string && isValidId(data.assetId) &&
+        data.assetName is string && data.assetName.size() >= 1 && data.assetName.size() <= 120 &&
+        data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 16 &&
+        data.outcome is string && isValidOutcome(data.outcome) &&
+        data.condition is string && isValidCondition(data.condition) &&
+        isValidOptionalString(data, 'location', 100) &&
+        isValidOptionalString(data, 'note', 500) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidValuation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.assetId is string && isValidId(data.assetId) &&
+        data.assetName is string && data.assetName.size() >= 1 && data.assetName.size() <= 120 &&
+        data.value is number && data.value >= 0 && data.value <= 100000000 &&
+        data.previousValue is number && data.previousValue >= 0 && data.previousValue <= 100000000 &&
+        data.source is string && isValidValuationSource(data.source) &&
+        data.recordedDateKey is string && data.recordedDateKey.size() >= 8 && data.recordedDateKey.size() <= 16 &&
+        isValidOptionalString(data, 'note', 300) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'currencyCode', 'dailyGoalPercent', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'currencyCode', 'dailyGoalPercent', 'createdAt', 'updatedAt']);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'currencyCode', 'dailyGoalPercent', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Tracked goods and gadgets
+      match /assets/{assetId} {
+        allow get: if isOwner(userId) && isValidId(assetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(assetId) &&
+          isValidAsset(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'userId', 'name', 'category', 'purchasePrice', 'currentValue',
+            'annualDepreciationPct', 'purchaseDateMillis', 'condition', 'status',
+            'checkFrequency', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'name', 'brand', 'model', 'serialNumber', 'category',
+            'location', 'purchasePrice', 'currentValue', 'annualDepreciationPct',
+            'purchaseDateMillis', 'warrantyExpiryMillis', 'condition', 'status',
+            'checkFrequency', 'lastCheckedDateKey', 'lastCheckStatus',
+            'lastCheckedAt', 'notes', 'localPhotoUri', 'createdAt', 'updatedAt'
+          ]);
+
+        allow update: if isOwner(userId) &&
+          isValidId(assetId) &&
+          isValidAsset(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt && (
+            // Action 1: Edit asset details
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'brand', 'model', 'serialNumber', 'category', 'location',
+              'purchasePrice', 'currentValue', 'annualDepreciationPct',
+              'purchaseDateMillis', 'warrantyExpiryMillis', 'condition', 'status',
+              'checkFrequency', 'notes', 'localPhotoUri', 'updatedAt'
+            ]) ||
+            // Action 2: Daily monitoring check-in
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastCheckedDateKey', 'lastCheckStatus', 'lastCheckedAt',
+              'condition', 'location', 'status', 'updatedAt'
+            ]) ||
+            // Action 3: Revaluation update
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'currentValue', 'annualDepreciationPct', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(assetId);
+      }
+
+      // Immutable daily monitoring check-in logs
+      match /check_ins/{checkInId} {
+        allow get: if isOwner(userId) && isValidId(checkInId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(checkInId) &&
+          isValidCheckIn(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'assetId', 'assetName', 'dateKey', 'outcome', 'condition', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'assetId', 'assetName', 'dateKey', 'outcome', 'condition', 'location', 'note', 'createdAt']) &&
+          exists(/databases/$(database)/documents/users/$(userId)/assets/$(incoming().assetId));
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(checkInId);
+      }
+
+      // Immutable valuation history entries
+      match /valuations/{valuationId} {
+        allow get: if isOwner(userId) && isValidId(valuationId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(valuationId) &&
+          isValidValuation(incoming(), userId) &&
+          incoming().keys().hasAll(['userId', 'assetId', 'assetName', 'value', 'previousValue', 'source', 'recordedDateKey', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'assetId', 'assetName', 'value', 'previousValue', 'source', 'recordedDateKey', 'note', 'createdAt']) &&
+          exists(/databases/$(database)/documents/users/$(userId)/assets/$(incoming().assetId));
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(valuationId);
+      }
+    }
+  }
+}
